@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SASAKI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0a0c0f;
+    --ink-2:#12151a;
+    --parchment:#c9cdd1;
+    --parchment-dim:#9aa0a6;
+    --seal:#5c1414;
+    --seal-dim:#420d0d;
+    --gold:#7a8794;
+    --jade:#3a444c;
+    --jade-light:#6b7580;
+    --mist:#5e666d;
+    --line: rgba(201,205,209,0.10);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--parchment);
+    font-family:'Noto Serif TC', serif;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--seal); color:var(--parchment);}
+
+  /* ---------- texture ---------- */
+  .grain{
+    position:fixed; inset:0; pointer-events:none; z-index:999;
+    opacity:0.05; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- gate ---------- */
+  #gate{
+    position:fixed; inset:0; z-index:100;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:
+      radial-gradient(ellipse at 50% 20%, rgba(122,135,148,0.08), transparent 60%),
+      linear-gradient(180deg, #0a0c08 0%, #10130d 55%, #0a0c08 100%);
+    transition:opacity 0.9s ease, visibility 0.9s ease;
+    cursor:pointer;
+  }
+  #gate.hidden{opacity:0; visibility:hidden; pointer-events:none;}
+  .gate-video{
+    position:absolute; inset:0; width:100%; height:100%;
+    object-fit:cover; z-index:0; opacity:0.55; filter:saturate(0.7) contrast(1.05);
+  }
+  .gate-scrim{
+    position:absolute; inset:0; z-index:1;
+    background:
+      radial-gradient(ellipse at 50% 20%, rgba(122,135,148,0.06), transparent 60%),
+      linear-gradient(180deg, rgba(10,12,15,0.55) 0%, rgba(10,12,15,0.75) 55%, rgba(10,12,15,0.95) 100%);
+  }
+  .gate-mountains{
+    position:absolute; bottom:0; left:0; width:100%; opacity:0.5; z-index:1;
+  }
+  .gate-title{
+    font-family:'Ma Shan Zheng', cursive;
+    font-size:clamp(64px,16vw,150px);
+    color:var(--parchment);
+    letter-spacing:0.06em;
+    line-height:1;
+    text-shadow:0 0 40px rgba(122,135,148,0.15);
+    margin:0;
+    z-index:2;
+  }
+  .gate-sub{
+    font-family:'Cormorant Garamond', serif;
+    font-style:italic;
+    letter-spacing:0.35em;
+    text-transform:uppercase;
+    font-size:13px;
+    color:var(--mist);
+    margin-top:18px;
+    z-index:2;
+  }
+  .seal-btn{
+    margin-top:56px;
+    width:78px; height:78px;
+    border-radius:6px;
+    background:var(--seal);
+    border:2px solid #d2493f;
+    color:var(--parchment);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Ma Shan Zheng', cursive;
+    font-size:30px;
+    box-shadow:0 0 0 4px rgba(163,35,28,0.0), 0 12px 30px rgba(0,0,0,0.5);
+    cursor:pointer;
+    transform:rotate(-3deg);
+    transition:transform 0.35s cubic-bezier(.2,.9,.3,1.3), box-shadow 0.35s ease;
+    z-index:2;
+    animation:seal-idle 3.2s ease-in-out infinite;
+  }
+  @keyframes seal-idle{
+    0%,100%{transform:rotate(-3deg) translateY(0);}
+    50%{transform:rotate(-2deg) translateY(-4px);}
+  }
+  .seal-btn:active{transform:rotate(0deg) scale(0.92);}
+  .gate-hint{
+    margin-top:14px; font-size:11px; letter-spacing:0.25em; color:var(--mist); text-transform:uppercase; z-index:2;
+  }
+  .stamp-flash{
+    position:fixed; inset:0; z-index:150; background:var(--seal);
+    opacity:0; pointer-events:none;
+  }
+  .stamp-flash.go{ animation:flash 0.55s ease forwards; }
+  @keyframes flash{
+    0%{opacity:0;}
+    35%{opacity:1;}
+    100%{opacity:0;}
+  }
+
+  /* ---------- main page ---------- */
+  #page{
+    position:relative;
+    min-height:100vh;
+  }
+
+  .mountains-fixed{
+    position:fixed; bottom:0; left:0; width:100%; z-index:0; opacity:0.35;
+    pointer-events:none;
+  }
+
+  header.hero{
+    position:relative; z-index:2;
+    padding:120px 24px 90px;
+    text-align:center;
+    overflow:hidden;
+  }
+  .hero-video{
+    position:absolute; inset:0; width:100%; height:100%;
+    object-fit:cover; z-index:0; opacity:0.4; filter:saturate(0.65) contrast(1.05);
+  }
+  .hero-scrim{
+    position:absolute; inset:0; z-index:1;
+    background:
+      radial-gradient(ellipse at 50% 35%, rgba(122,135,148,0.05), transparent 65%),
+      linear-gradient(180deg, rgba(10,12,15,0.35) 0%, rgba(10,12,15,0.55) 60%, var(--ink) 100%);
+  }
+  .hero-content{
+    position:relative; z-index:2;
+  }
+  .epithet{
+    font-family:'Cormorant Garamond', serif;
+    font-style:italic;
+    color:var(--jade-light);
+    letter-spacing:0.4em;
+    text-transform:uppercase;
+    font-size:12px;
+    margin-bottom:22px;
+  }
+  h1.name{
+    font-family:'Ma Shan Zheng', cursive;
+    font-size:clamp(72px,18vw,168px);
+    margin:0;
+    line-height:0.95;
+    color:var(--parchment);
+    text-shadow:0 0 60px rgba(122,135,148,0.12);
+  }
+  .name-sub{
+    margin-top:20px;
+    font-size:14px;
+    letter-spacing:0.3em;
+    text-transform:uppercase;
+    color:var(--mist);
+  }
+  .seal-mark{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:30px; height:30px; border:1.5px solid var(--seal);
+    color:var(--seal); border-radius:4px; font-size:13px;
+    margin:26px auto 0; transform:rotate(-4deg);
+    font-family:'Ma Shan Zheng',cursive;
+  }
+
+  section{
+    position:relative; z-index:2;
+    max-width:760px; margin:0 auto;
+    padding:70px 24px;
+  }
+  .section-label{
+    display:flex; align-items:center; gap:14px;
+    margin-bottom:34px;
+  }
+  .section-label .glyph{
+    width:26px; height:26px; border-radius:4px;
+    background:var(--seal); color:var(--parchment);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Ma Shan Zheng',cursive; font-size:14px; flex-shrink:0;
+  }
+  .section-label h2{
+    font-family:'Noto Serif TC', serif; font-weight:600;
+    font-size:15px; letter-spacing:0.28em; text-transform:uppercase;
+    color:var(--parchment); margin:0;
+  }
+  .section-label .rule{
+    flex:1; height:1px; background:var(--line);
+  }
+  .section-desc{
+    font-family:'Cormorant Garamond', serif; font-style:italic;
+    color:var(--mist); font-size:16px; margin:-18px 0 30px 40px;
+  }
+
+  /* quotes */
+  .quote-list{
+    display:flex; flex-direction:column; gap:22px;
+  }
+  .carve{
+    margin:0; padding:26px 28px;
+    border-left:2px solid var(--seal);
+    background:linear-gradient(90deg, rgba(201,205,209,0.035), transparent);
+    position:relative;
+  }
+  .carve p{
+    font-family:'Ma Shan Zheng', cursive;
+    font-size:clamp(20px,3.2vw,26px);
+    color:var(--parchment-dim);
+    margin:0 0 12px;
+    line-height:1.5;
+    letter-spacing:0.01em;
+  }
+  .carve cite{
+    font-family:'Cormorant Garamond', serif;
+    font-style:italic; font-size:13px;
+    letter-spacing:0.08em;
+    color:var(--mist);
+  }
+
+  /* companions grid */
+  .grid{
+    display:grid; grid-template-columns:repeat(2,1fr); gap:14px;
+  }
+  @media(max-width:520px){ .grid{grid-template-columns:1fr;} }
+
+  .tablet{
+    display:flex; align-items:center; gap:14px;
+    padding:18px 20px;
+    background:linear-gradient(180deg, rgba(233,223,196,0.05), rgba(233,223,196,0.02));
+    border:1px solid var(--line);
+    border-radius:2px;
+    text-decoration:none; color:var(--parchment);
+    position:relative;
+    transition:border-color 0.3s ease, transform 0.3s ease, background 0.3s ease;
+  }
+  .tablet::before{
+    content:""; position:absolute; left:0; top:14px; bottom:14px; width:2px;
+    background:var(--jade); opacity:0.6;
+  }
+  .tablet:hover{
+    border-color:var(--gold); transform:translateX(4px);
+    background:linear-gradient(180deg, rgba(122,135,148,0.06), rgba(122,135,148,0.02));
+  }
+  .tablet .ico{
+    width:34px; height:34px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--gold);
+  }
+  .tablet .ico svg{width:20px; height:20px;}
+  .tablet .txt{display:flex; flex-direction:column; gap:2px; min-width:0;}
+  .tablet .platform{
+    font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:var(--mist);
+  }
+  .tablet .handle{
+    font-size:15px; color:var(--parchment); font-weight:500;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .tablet.static{cursor:default;}
+  .tablet.static:hover{transform:none; border-color:var(--line);}
+  .tablet .copy-note{
+    font-size:10px; color:var(--jade-light); letter-spacing:0.1em;
+  }
+
+  /* realms */
+  .realms{
+    display:flex; flex-direction:column; gap:2px;
+  }
+  .realm{
+    display:grid; grid-template-columns:auto 1fr auto; align-items:baseline;
+    gap:16px; padding:16px 4px;
+    border-bottom:1px dashed var(--line);
+  }
+  .realm:last-child{border-bottom:none;}
+  .realm .rank{
+    font-family:'Ma Shan Zheng', cursive; color:var(--seal); font-size:20px; width:30px;
+  }
+  .realm .info{display:flex; flex-direction:column; gap:3px;}
+  .realm .game{font-size:15px; color:var(--parchment);}
+  .realm .world{
+    font-family:'Cormorant Garamond', serif; font-style:italic; font-size:13px; color:var(--jade-light);
+  }
+  .realm .uid{
+    font-size:12px; color:var(--mist); letter-spacing:0.06em;
+    font-variant-numeric:tabular-nums;
+  }
+
+  footer{
+    position:relative; z-index:2;
+    text-align:center; padding:70px 24px 60px;
+  }
+  .footer-seal{
+    width:56px; height:56px; margin:0 auto 18px; border-radius:6px;
+    background:var(--seal); display:flex; align-items:center; justify-content:center;
+    font-family:'Ma Shan Zheng', cursive; color:var(--parchment); font-size:24px;
+    transform:rotate(-3deg);
+  }
+  footer p{
+    font-family:'Cormorant Garamond', serif; font-style:italic;
+    color:var(--mist); font-size:13px; letter-spacing:0.08em; margin:0;
+  }
+
+  a:focus-visible, .seal-btn:focus-visible, #gate:focus-visible{
+    outline:2px solid var(--gold); outline-offset:3px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .seal-btn{animation:none;}
+    html{scroll-behavior:auto;}
+  }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+<div class="stamp-flash" id="flash"></div>
+
+<!-- ================= GATE ================= -->
+<div id="gate" tabindex="0" role="button" aria-label="Enter">
+  <video class="gate-video" autoplay muted playsinline>
+    <source src="gate-bg.mp4" type="video/mp4">
+  </video>
+  <div class="gate-scrim"></div>
+  <svg class="gate-mountains" viewBox="0 0 1200 260" preserveAspectRatio="none" height="260">
+    <path d="M0,260 L0,150 L120,90 L230,160 L340,60 L470,170 L560,110 L680,180 L760,80 L900,170 L1000,120 L1100,190 L1200,140 L1200,260 Z" fill="#1a1e14"/>
+    <path d="M0,260 L0,190 L150,150 L260,200 L400,140 L520,205 L650,160 L800,215 L950,175 L1080,220 L1200,190 L1200,260 Z" fill="#12150e"/>
+  </svg>
+  <h1 class="gate-title">寺崎</h1>
+  <div class="gate-sub">Sasaki</div>
+  <div class="seal-btn" id="sealBtn">入</div>
+  <div class="gate-hint">cold. patient. unyielding.</div>
+</div>
+
+<!-- ================= PAGE ================= -->
+<div id="page">
+  <svg class="mountains-fixed" viewBox="0 0 1200 300" preserveAspectRatio="none" height="300">
+    <path d="M0,300 L0,180 L120,110 L230,190 L340,70 L470,200 L560,130 L680,210 L760,90 L900,200 L1000,140 L1100,220 L1200,160 L1200,300 Z" fill="#171a12"/>
+    <path d="M0,300 L0,230 L150,180 L260,240 L400,170 L520,245 L650,190 L800,255 L950,205 L1080,260 L1200,225 L1200,300 Z" fill="#0f120d"/>
+  </svg>
+
+  <header class="hero">
+    <video class="hero-video" autoplay muted playsinline loop>
+      <source src="hero-bg.mp4" type="video/mp4">
+    </video>
+    <div class="hero-scrim"></div>
+    <div class="hero-content">
+    <div class="epithet">No Talent, No Mercy, No Surrender</div>
+    <h1 class="name">SASAKI</h1>
+    <div class="name-sub">寺崎 · Walking Against Heaven, Alone</div>
+    <div class="seal-mark">崎</div>
+    </div>
+  </header>
+
+  <!-- QUOTES -->
+  <section id="quotes">
+    <div class="section-label">
+      <div class="glyph">言</div>
+      <h2>Words Carved in Stone</h2>
+      <div class="rule"></div>
+    </div>
+    <div class="quote-list">
+      <blockquote class="carve">
+        <p>“Before I became strong, my heart was strong first.”</p>
+        <cite>— Wang Lin, <em>Renegade Immortal</em></cite>
+      </blockquote>
+      <blockquote class="carve">
+        <p>“I follow my heart to walk against the heavens.”</p>
+        <cite>— Wang Lin, <em>Renegade Immortal</em></cite>
+      </blockquote>
+    </div>
+  </section>
+
+  <!-- DAO COMPANIONS -->
+  <section id="companions">
+    <div class="section-label">
+      <div class="glyph">友</div>
+      <h2>Traces Left Behind</h2>
+      <div class="rule"></div>
+    </div>
+    <div class="section-desc">few are trusted this far — these paths lead to me</div>
+
+    <div class="grid">
+
+      <a class="tablet" href="https://youtube.com/@sasaki_voice_tamil?si=vVLXK5pPcJiDBOxb" target="_blank" rel="noopener">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.4 3.5 12 3.5 12 3.5s-7.4 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c2 .6 9.4.6 9.4.6s7.4 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.5V8.5L15.8 12Z"/></svg></span>
+        <span class="txt">
+          <span class="platform">YouTube</span>
+          <span class="handle">@sasaki_voice_tamil</span>
+        </span>
+      </a>
+
+      <a class="tablet" href="https://instagram.com/_heavenly_sasaki_" target="_blank" rel="noopener">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1"/></svg></span>
+        <span class="txt">
+          <span class="platform">Instagram</span>
+          <span class="handle">@_heavenly_sasaki_</span>
+        </span>
+      </a>
+
+      <a class="tablet" href="https://discord.gg/6GuWrXn4" target="_blank" rel="noopener">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.7A19 19 0 0 0 15.6 3c-.2.4-.5 1-.7 1.4a17.5 17.5 0 0 0-5.8 0C8.9 4 8.6 3.4 8.4 3a19 19 0 0 0-4.7 1.7C1 9.3.3 13.8.6 18.2a19 19 0 0 0 5.7 2.8c.5-.6.8-1.3 1.2-2a12 12 0 0 1-1.9-.9l.5-.4a13.6 13.6 0 0 0 11.7 0l.5.4c-.6.4-1.3.6-1.9.9.3.7.7 1.4 1.2 2a19 19 0 0 0 5.7-2.8c.4-5.1-.9-9.5-3.2-13.5ZM8.9 15.4c-1 0-1.9-1-1.9-2.2s.8-2.2 1.9-2.2 2 1 1.9 2.2c0 1.2-.9 2.2-1.9 2.2Zm6.2 0c-1 0-1.9-1-1.9-2.2s.8-2.2 1.9-2.2 2 1 1.9 2.2c0 1.2-.8 2.2-1.9 2.2Z"/></svg></span>
+        <span class="txt">
+          <span class="platform">Discord Server</span>
+          <span class="handle">discord.gg/6GuWrXn4</span>
+        </span>
+      </a>
+
+      <div class="tablet static">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.7A19 19 0 0 0 15.6 3c-.2.4-.5 1-.7 1.4a17.5 17.5 0 0 0-5.8 0C8.9 4 8.6 3.4 8.4 3a19 19 0 0 0-4.7 1.7C1 9.3.3 13.8.6 18.2a19 19 0 0 0 5.7 2.8c.5-.6.8-1.3 1.2-2a12 12 0 0 1-1.9-.9l.5-.4a13.6 13.6 0 0 0 11.7 0l.5.4c-.6.4-1.3.6-1.9.9.3.7.7 1.4 1.2 2a19 19 0 0 0 5.7-2.8c.4-5.1-.9-9.5-3.2-13.5ZM8.9 15.4c-1 0-1.9-1-1.9-2.2s.8-2.2 1.9-2.2 2 1 1.9 2.2c0 1.2-.9 2.2-1.9 2.2Zm6.2 0c-1 0-1.9-1-1.9-2.2s.8-2.2 1.9-2.2 2 1 1.9 2.2c0 1.2-.8 2.2-1.9 2.2Z"/></svg></span>
+        <span class="txt">
+          <span class="platform">Discord ID</span>
+          <span class="handle">haisesasaki3833</span>
+        </span>
+      </div>
+
+      <a class="tablet" href="https://github.com/Sasaki111-git" target="_blank" rel="noopener">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5a10.5 10.5 0 0 0-3.3 20.5c.5.1.7-.2.7-.5v-1.8c-3 .6-3.6-1.3-3.6-1.3-.5-1.2-1.1-1.6-1.1-1.6-1-.6.1-.6.1-.6 1 .1 1.6 1.1 1.6 1.1.9 1.6 2.5 1.1 3.1.9.1-.7.4-1.1.6-1.4-2.4-.3-5-1.2-5-5.3 0-1.2.4-2.1 1.1-2.9-.1-.3-.5-1.4.1-2.9 0 0 .9-.3 3 1.1a10.4 10.4 0 0 1 5.4 0c2.1-1.4 3-1.1 3-1.1.6 1.5.2 2.6.1 2.9.7.8 1.1 1.7 1.1 2.9 0 4.1-2.6 5-5 5.3.4.3.7 1 .7 2v3c0 .3.2.6.7.5A10.5 10.5 0 0 0 12 1.5Z"/></svg></span>
+        <span class="txt">
+          <span class="platform">GitHub</span>
+          <span class="handle">Sasaki111-git</span>
+        </span>
+      </a>
+
+      <a class="tablet" href="https://store.steampowered.com/" target="_blank" rel="noopener">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-9.9 8.8l5.4 2.2a2.8 2.8 0 0 1 1.6-.5l2.4-3.5v-.1a3.6 3.6 0 1 1 3.6 3.6h-.1l-3.4 2.4a2.8 2.8 0 0 1-5.5.7L2.3 14A10 10 0 1 0 12 2Zm-2.7 15.1-1.2-.5a2.1 2.1 0 0 0 3.9-1.5l1.2.5a3.4 3.4 0 0 1-3.9 1.5Zm7-8.4a2.4 2.4 0 1 1 0 .1Z"/></svg></span>
+        <span class="txt">
+          <span class="platform">Steam</span>
+          <span class="handle">store profile</span>
+        </span>
+      </a>
+
+      <a class="tablet" href="https://wa.me/917449189545" target="_blank" rel="noopener">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm5.8 14.2c-.2.7-1.4 1.3-2 1.4-.5.1-1.1.1-1.8-.1a13 13 0 0 1-4.4-2.8 15 15 0 0 1-2.7-3.9c-.3-.6-.6-1.3-.6-2.1 0-.8.4-1.6 1-2.1.2-.2.5-.3.8-.3h.6c.2 0 .4 0 .6.5l1 2.4c.1.2.1.4 0 .6l-.5.7c-.1.2-.2.4 0 .6.4.8.9 1.5 1.6 2.1.6.6 1.3 1 2 1.3.2.1.4.1.6-.1l.6-.8c.2-.2.4-.3.6-.2l2.2 1c.2.1.4.2.4.4.1.3.1.9-.1 1.4Z"/></svg></span>
+        <span class="txt">
+          <span class="platform">WhatsApp</span>
+          <span class="handle">+91 74491 89545</span>
+        </span>
+      </a>
+
+      <a class="tablet" href="https://www.linkedin.com/in/hari-haran-202a7a394" target="_blank" rel="noopener">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3V9Zm7 0h3.8v1.7h.1c.5-1 1.9-2 3.9-2 4.1 0 4.9 2.7 4.9 6.2V21h-4v-5.6c0-1.3 0-3-1.9-3s-2.2 1.4-2.2 2.9V21h-4V9Z"/></svg></span>
+        <span class="txt">
+          <span class="platform">LinkedIn</span>
+          <span class="handle">Hari Haran</span>
+        </span>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- REALMS -->
+  <section id="realms">
+    <div class="section-label">
+      <div class="glyph">界</div>
+      <h2>Worlds Traversed</h2>
+      <div class="rule"></div>
+    </div>
+    <div class="section-desc">no gift, no genius — only what patience and cunning could carve out</div>
+
+    <div class="realms">
+      <div class="realm">
+        <span class="rank">一</span>
+        <span class="info">
+          <span class="game">Genshin Impact</span>
+          <span class="world">Teyvat</span>
+        </span>
+        <span class="uid">UID 879792377</span>
+      </div>
+      <div class="realm">
+        <span class="rank">二</span>
+        <span class="info">
+          <span class="game">Wuthering Waves</span>
+          <span class="world">Solaris-3</span>
+        </span>
+        <span class="uid">UID 700332320</span>
+      </div>
+      <div class="realm">
+        <span class="rank">三</span>
+        <span class="info">
+          <span class="game">Honkai: Star Rail</span>
+          <span class="world">Astral Express</span>
+        </span>
+        <span class="uid">UID 807343175</span>
+      </div>
+      <div class="realm">
+        <span class="rank">四</span>
+        <span class="info">
+          <span class="game">Where Winds Meet</span>
+          <span class="world">Jianghu</span>
+        </span>
+        <span class="uid">UID 4083092756</span>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-seal">崎</div>
+    <p>Made by Sasaki · 2026</p>
+  </footer>
+</div>
+
+<script>
+  const gate = document.getElementById('gate');
+  const flash = document.getElementById('flash');
+  const sealBtn = document.getElementById('sealBtn');
+
+  function enter(){
+    flash.classList.add('go');
+    setTimeout(()=>{ gate.classList.add('hidden'); }, 180);
+  }
+  sealBtn.addEventListener('click', (e)=>{ e.stopPropagation(); enter(); });
+  gate.addEventListener('click', enter);
+  gate.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); enter(); }
+  });
+</script>
+
+</body>
+</html>
